@@ -1,31 +1,31 @@
+'\" t
 .\" Copyright (c) 2017, Martin Kepplinger <martink@posteo.de>
-.\"
+.
 .\" %%%LICENSE_START(GPLv2+_DOC_FULL)
 .\" This is free documentation; you can redistribute it and/or
 .\" modify it under the terms of the GNU General Public License as
 .\" published by the Free Software Foundation; either version 2 of
 .\" the License, or (at your option) any later version.
-.\"
+.
 .\" The GNU General Public License's references to "object code"
 .\" and "executables" are to be interpreted as the output of any
 .\" document formatting or typesetting system, including
 .\" intermediate and printed output.
-.\"
+.
 .\" This manual is distributed in the hope that it will be useful,
 .\" but WITHOUT ANY WARRANTY; without even the implied warranty of
 .\" MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 .\" GNU General Public License for more details.
-.\"
+.
 .\" You should have received a copy of the GNU General Public
 .\" License along with this manual; if not, see
 .\" <http://www.gnu.org/licenses/>.
 .\" %%%LICENSE_END
-.\"
-.TH "TS.CONF" "5" "" "" "tslib"
-.SH "NAME"
+.
+.TH TS.CONF 5 "" "" tslib
+.SH NAME
 ts.conf \- Configuration file for tslib, controlling touch screens for embedded devices\&.
-.SH "DESCRIPTION"
-.PP
+.SH DESCRIPTION
 The idea of tslib is to have a core library that provides standard services, and a set of plugins to manage the conversion and filtering as needed\&.
 .PP
 The plugins for a particular touchscreen are loaded automatically by the library under the control of a static configuration file,
@@ -47,7 +47,6 @@ gives the library basic configuration information\&. Each line specifies one mod
 .RE
 .\}
 .SH "ENVIRONMENT VARIABLES"
-.PP
 Latest versions of the Xorg tslib input driver use
 \fBhal\fR
 to configure the touchscreen within Xorg\&. Environment variables are only needed for the tslib commands\&.
@@ -70,7 +69,7 @@ Default:
 /dev/tty
 .RE
 .PP
-\fBTSLIB_CALIBFILE \fR
+\fBTSLIB_CALIBFILE\fR
 .RS 4
 Stores calibration data obtained using
 ts_calibrate\&.
@@ -103,13 +102,12 @@ Plugin directory for tslib\&.
 .sp
 Default:
 /usr/lib/$triplet/ts0/
-where triplet is the MultiArch path, e\&.g\&. arm\-linux\-gnueabi\&.
+where triplet is the MultiArch path, e.g.\& arm-linux-gnueabi.
 .RE
 .SH "MODULE PARAMETERS"
-.PP
 \fBdejitter\fR
 .RS 4
-Removes jitter on the X and Y co\-ordinates\&. This is achieved by applying a weighted smoothing filter\&. The latest samples have most weight; earlier samples have less weight\&. This allows one to achieve 1:1 input\->output rate\&.
+Removes jitter on the X and Y co-ordinates. This is achieved by applying a weighted smoothing filter. The latest samples have most weight; earlier samples have less weight\. This allows one to achieve 1:1 input\->output rate.
 .sp
 .RS 4
 .ie n \{\
@@ -127,7 +125,7 @@ Squared distance between two samples ((X2\-X1)^2 + (Y2\-Y1)^2) that defines the 
 .PP
 \fBlinear\fR
 .RS 4
-Linear scaling module, primarily used for conversion of touch screen co\-ordinates to screen co\-ordinates\&.
+Linear scaling module, primarily used for conversion of touch screen co-ordinates to screen co-ordinates.
 .sp
 .RS 4
 .ie n \{\
@@ -152,7 +150,7 @@ Rotation of touch coordinates. 0=no, 1=CW, 2=UD, 3=CCW. Default: the screen-rota
 .\}
 \fBxyswap\fR
 .sp
-Interchange the X and Y co\-ordinates \-\- no longer used or needed if the new linear calibration utility ts_calibrate is used.
+Interchange the X and Y co-ordinates \(en no longer used or needed if the new linear calibration utility ts_calibrate is used.
 .RE
 .sp
 .RS 4
@@ -199,7 +197,7 @@ Value to divide the pressure value by. Default: 1.
 \fBiir\fR
 .RS 4
 Infinite impulse response filter. Similar to dejitter, this is a smoothing
-filter to remove low\-level noise. There is a trade-off between noise removal
+filter to remove low-level noise. There is a trade-off between noise removal
 (smoothing) and responsiveness. The parameters N and D specify the level of
 smoothing in the form of a fraction (N/D).
 .sp
@@ -448,70 +446,74 @@ If the distance between previous and current sample is far, the sample is marked
 .RE
 .RE
 .PP
-.BR hardware
-.BR support
+.B hardware
+.B support
 .sp
-.RE
+.
 On Linux, use the
 \fBmodule_raw input\fR
 if you can. The other raw access modules are device specific userspace drivers. If you need one of those, enable it explicitly when building tslib. The list of modules enabled by default might shrink in the future.
 \fBmodule_raw input\fR
 supports multitouch (MT) too.
 
+.in 0u
 .TS
 allbox;
 lb lb lb lb lb lb
-l l l l l l.
+lb l l l l l.
 module_raw	supported devices	interface	platforms	MT	how to enable
-T{
-.BR input
-T}	all with Linux evdev drivers	any (driver) /dev/input/	Linux, FreeBSD	yes	enabled by default
-T{
-.BR arctic2
-T}	IBM Arctic II	.	Linux, BSD, Hurd, Haiku	no	--enable-arctic2
-T{
-.BR collie
-T}	Sharp Zaurus SL-5000d/SL-5500	.	Linux, BSD, Hurd, Haiku	no	--enable-collie
-T{
-.BR corgi
-T}	Sharp Zaurus SL-C700	.	Linux, BSD, Hurd, Haiku	no	--enable-corgi
-T{
-.BR dmc_dus3000
-T}	DMC DUS Series (DUS3000, ...)	UART	Linux	no	--enable-dmc_dus3000
-T{
-.BR dmc
-T}	DMC (others)	.	Linux, BSD, Hurd, Haiku	no	--enable-dmc
-T{
-.BR galax
-T}	eGalax 100, 112, 210	any (driver)	Linux, BSD	no	--enable-galax
-T{
-.BR h3600
-T}	Compaq IPAQ	.	Linux, BSD, Hurd, Haiku	no	--enable-h3600
-T{
-.BR mk712
-T}	Hitachi Webpad	.	Linux, BSD, Hurd, Haiku	no	--enable-mk712
-T{
-.BR tatung
-T}	Tatung Webpad	.	Linux, BSD, Hurd, Haiku	no	--enable-tatung
-T{
-.BR touchkit
-T}	Touchkit SAT4000UR	RS232	Linux, BSD, Hurd	no	enabled by default
-T{
-.BR ucb1x00
-T}	UCB1x00 Touchscreens	.	Linux, BSD, Hurd, Haiku	no	--enable-ucb1x00
-T{
-.BR waveshare
-T}	Waveshare Touchscreens	/dev/hidrawX	Linux	no	enabled by default
-T{
-.BR cy8mrln_palmpre
-T}	in Palm Pre/Pre Plus/Pre 2	.	Linux	no	--enable-cy8mrln-palmpre
-T{
-.BR one_wire_ts_input
-T}	FriendlyARM one-wire touch screen	.	Linux	no	--enable-one-wire-ts-input
-T{
-.BR input_evdev
-T}	Linux evdev drivers (libevdev)	.	Linux	yes	--enable-input-evdev
+input	T{
+all with Linux evdev drivers
+T}	T{
+any (driver) /dev/input/
+T}	Linux, FreeBSD	yes	enabled by default
+arctic2	T{
+IBM Arctic II
+T}	.	T{
+Linux, BSD, Hurd, Haiku
+T}	no	\-\-enable-arctic2
+collie	T{
+Sharp Zaurus SL-5000d/SL-5500
+T}	.	T{
+Linux, BSD, Hurd, Haiku
+T}	no	\-\-enable-collie
+corgi	T{
+Sharp Zaurus SL-C700
+T}	.	T{
+Linux, BSD, Hurd, Haiku
+T}	no	\-\-enable-corgi
+dmc_dus3000	T{
+DMC DUS Series (DUS3000, ...)
+T}	UART	Linux	no	\-\-enable-dmc_dus3000
+dmc	DMC (others)	.	T{
+Linux, BSD, Hurd, Haiku
+T}	no	\-\-enable-dmc
+galax	eGalax 100, 112, 210	any (driver)	Linux, BSD	no	\-\-enable-galax
+h3600	Compaq IPAQ	.	T{
+Linux, BSD, Hurd, Haiku
+T}	no	\-\-enable-h3600
+mk712	Hitachi Webpad	.	T{
+Linux, BSD, Hurd, Haiku
+T}	no	\-\-enable-mk712
+tatung	Tatung Webpad	.	T{
+Linux, BSD, Hurd, Haiku
+T}	no	\-\-enable-tatung
+touchkit	Touchkit SAT4000UR	RS232	Linux, BSD, Hurd	no	enabled by default
+ucb1x00	UCB1x00 Touchscreens	.	T{
+Linux, BSD, Hurd, Haiku
+T}	no	\-\-enable-ucb1x00
+waveshare	Waveshare Touchscreens	/dev/hidrawX	Linux	no	enabled by default
+cy8mrln_palmpre	T{
+in Palm Pre/Pre Plus/Pre 2
+T}	.	Linux	no	\-\-enable-cy8mrln-palmpre
+one_wire_ts_input	T{
+FriendlyARM one-wire touch screen
+T}	.	Linux	no	\-\-enable-one-wire-ts-input
+input_evdev	T{
+Linux evdev drivers (libevdev)
+T}	.	Linux	yes	\-\-enable-input-evdev
 .TE
+.in \n(INu
 .SH "SEE ALSO"
 .BR ts_calibrate (1),
 .BR ts_test (1),
