@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-2.0+
 #
-# Copyright (C) 2017, Martin Kepplinger <martink@posteo.de>
+# Copyright (C) 2026, Martin Kepplinger <martink@posteo.de>
 #
 #
 # Script to build release-archives with. This requires a checkout from git.
@@ -10,14 +10,16 @@
 set -e
 
 have_version=0
-NUMCPUS=$(grep -c '^processor' /proc/cpuinfo)
+dry=0
+NUMCPUS=$(nproc)
 
 usage()
 {
-        echo "Usage: $0 -v version"
+        echo "release, git tag an sign:	$0 -v version"
+        echo "or dryrun build:		$0 -d"
 }
 
-args=$(getopt -o v:s -- "$@")
+args=$(getopt -o dv:s -- "$@")
 if [ $? -ne 0 ] ; then
         usage
         exit 1
@@ -31,6 +33,10 @@ do
                 have_version=1
                 shift
                 ;;
+	-d)
+		dry=1
+		shift
+		;;
         --)
                 shift
                 break
@@ -47,47 +53,48 @@ done
 # Do we have a desired version number?
 if [ "$have_version" -gt 0 ] ; then
        echo "trying to build version $version"
+elif [ "$dry" -gt 0 ] ; then
+	echo "dry run build"
 else
-       echo "please specify a version"
        usage
        exit 1
 fi
 
-# Version number sanity check
-if grep "${version}" configure.ac
-then
-       echo "configurations seems ok"
-else
-       echo "please check your configure.ac"
-       exit 1
+if [ ! $dry -gt 0 ] ; then
+	# Version number sanity check
+	if grep "${version}" configure.ac
+	then
+	       echo "configurations seems ok"
+	else
+	       echo "please check your configure.ac"
+	       exit 1
+	fi
+	# Check that we are on master
+	branch=$(git rev-parse --abbrev-ref HEAD)
+	echo "we are on branch $branch"
+
+	if [ ! "${branch}" = "master" ] ; then
+		echo "you don't seem to be on the master branch"
+		exit 1
+	fi
+
+	datestamp=$(date +"%F")
+	sed -i -e "s/^#define LIBTS_DATESTAMP .*/#define LIBTS_DATESTAMP \"$datestamp\"/g" \
+	 src/ts_version.c
+
+	if git diff-index --quiet HEAD --; then
+		# no changes
+		echo "there are no uncommitted changes (version bump)"
+		exit 1
+	fi
+	echo "======================================================"
+	echo "    are you fine with the following version bump?"
+	echo "======================================================"
+	git diff
+	echo "======================================================"
+	read -r -p "           Press enter to continue"
+	echo "======================================================"
 fi
-
-# Check that we are on master
-branch=$(git rev-parse --abbrev-ref HEAD)
-echo "we are on branch $branch"
-
-if [ ! "${branch}" = "master" ] ; then
-	echo "you don't seem to be on the master branch"
-	exit 1
-fi
-
-
-datestamp=$(date +"%F")
-sed -i -e "s/^#define LIBTS_DATESTAMP .*/#define LIBTS_DATESTAMP \"$datestamp\"/g" \
- src/ts_version.c
-
-if git diff-index --quiet HEAD --; then
-	# no changes
-	echo "there are no uncommitted changes (version bump)"
-	exit 1
-fi
-echo "======================================================"
-echo "    are you fine with the following version bump?"
-echo "======================================================"
-git diff
-echo "======================================================"
-read -r -p "           Press enter to continue"
-echo "======================================================"
 
 ./autogen-clean.sh
 cppcheck -f -q --check-level=exhaustive */*.c
@@ -168,25 +175,29 @@ cmake --build .
 cd ..
 rm -rf build
 
-git clean -d -f
-
-git commit -a -m "tslib ${version}"
-git tag -s "${version}" -m "tslib ${version}"
+if [ ! $dry -gt 0 ] ; then
+	git clean -d -f
+	git commit -a -m "tslib ${version}"
+	git tag -s "${version}" -m "tslib ${version}"
+fi
 
 ./autogen.sh && ./configure && make distcheck
-sha256sum tslib-"${version}".tar.xz > tslib-"${version}".tar.xz.sha256
-sha256sum tslib-"${version}".tar.gz > tslib-"${version}".tar.gz.sha256
-sha256sum tslib-"${version}".tar.bz2 > tslib-"${version}".tar.bz2.sha256
 
-sha512sum tslib-"${version}".tar.xz > tslib-"${version}".tar.xz.sha512
-sha512sum tslib-"${version}".tar.gz > tslib-"${version}".tar.gz.sha512
-sha512sum tslib-"${version}".tar.bz2 > tslib-"${version}".tar.bz2.sha512
+if [ ! $dry -gt 0 ] ; then
+	sha256sum tslib-"${version}".tar.xz > tslib-"${version}".tar.xz.sha256
+	sha256sum tslib-"${version}".tar.gz > tslib-"${version}".tar.gz.sha256
+	sha256sum tslib-"${version}".tar.bz2 > tslib-"${version}".tar.bz2.sha256
 
-gpg -b -a tslib-"${version}".tar.xz
-gpg -b -a tslib-"${version}".tar.gz
-gpg -b -a tslib-"${version}".tar.bz2
+	sha512sum tslib-"${version}".tar.xz > tslib-"${version}".tar.xz.sha512
+	sha512sum tslib-"${version}".tar.gz > tslib-"${version}".tar.gz.sha512
+	sha512sum tslib-"${version}".tar.bz2 > tslib-"${version}".tar.bz2.sha512
 
-sed -i -e "s/^#define LIBTS_DATESTAMP .*/#define LIBTS_DATESTAMP \"[unreleased]\"/g" \
- src/ts_version.c
-sed -i -e "s/${version}/${version}+/g" configure.ac CMakeLists.txt
-git commit -a -m "tslib ${version}+"
+	gpg -b -a tslib-"${version}".tar.xz
+	gpg -b -a tslib-"${version}".tar.gz
+	gpg -b -a tslib-"${version}".tar.bz2
+
+	sed -i -e "s/^#define LIBTS_DATESTAMP .*/#define LIBTS_DATESTAMP \"[unreleased]\"/g" \
+	 src/ts_version.c
+	sed -i -e "s/${version}/${version}+/g" configure.ac CMakeLists.txt
+	git commit -a -m "tslib ${version}+"
+fi
