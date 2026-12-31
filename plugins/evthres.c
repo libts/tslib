@@ -142,6 +142,62 @@ static int evthres_read_mt(struct tslib_module_info *inf,
 	int count = 0;
 
 
+	/*
+	 * Grow the per-slot state before it is accessed below, resizing
+	 * buf_mt, full_mt and filling_mode_mt together and only then
+	 * updating c->slots. Previously c->slots was updated after
+	 * buf_mt alone, so the full_mt/filling_mode_mt checks compared
+	 * against the new count, kept their smaller allocations, and
+	 * the loops over max_slots accessed them out of bounds. The
+	 * drain loop below also ran before any resizing at all.
+	 * Existing slots keep their buffered state.
+	 */
+	if (max_slots > c->slots) {
+		struct ts_sample_mt **buf_mt;
+		unsigned int *full_mt;
+		unsigned int *filling_mode_mt;
+
+		buf_mt = malloc(max_slots * sizeof(struct ts_sample_mt *));
+		full_mt = calloc(max_slots, sizeof(unsigned int));
+		filling_mode_mt = calloc(max_slots, sizeof(unsigned int));
+		if (!buf_mt || !full_mt || !filling_mode_mt) {
+			free(buf_mt);
+			free(full_mt);
+			free(filling_mode_mt);
+			return -ENOMEM;
+		}
+
+		for (i = 0; i < c->slots; i++) {
+			buf_mt[i] = c->buf_mt[i];
+			full_mt[i] = c->full_mt[i];
+			filling_mode_mt[i] = c->filling_mode_mt[i];
+		}
+
+		for (i = c->slots; i < max_slots; i++) {
+			buf_mt[i] = calloc(c->size,
+					   sizeof(struct ts_sample_mt));
+			if (!buf_mt[i]) {
+				for (j = c->slots; j < i; j++)
+					free(buf_mt[j]);
+
+				free(buf_mt);
+				free(full_mt);
+				free(filling_mode_mt);
+				return -ENOMEM;
+			}
+
+			filling_mode_mt[i] = 1;
+		}
+
+		free(c->buf_mt);
+		free(c->full_mt);
+		free(c->filling_mode_mt);
+		c->buf_mt = buf_mt;
+		c->full_mt = full_mt;
+		c->filling_mode_mt = filling_mode_mt;
+		c->slots = max_slots;
+	}
+
 	/* if buffer is full, empty it before reading new samples */
 	for (i = 0; i < nr; i++) {
 		count = 0;
@@ -193,54 +249,6 @@ static int evthres_read_mt(struct tslib_module_info *inf,
 	printf("EVTHRES: read %d samples (mem: %d nr x %d slots)\n",
 	       ret, nr, max_slots);
 #endif
-
-	if (c->buf_mt == NULL || max_slots > c->slots) {
-		if (c->buf_mt) {
-			for (i = 0; i < c->slots; i++)
-				free(c->buf_mt[i]);
-
-			free(c->buf_mt);
-		}
-
-		c->buf_mt = malloc(max_slots * sizeof(struct ts_sample_mt *));
-		if (!c->buf_mt)
-			return -ENOMEM;
-
-		for (i = 0; i < max_slots; i++) {
-			c->buf_mt[i] = calloc(c->size,
-					      sizeof(struct ts_sample_mt));
-			if (!c->buf_mt[i]) {
-				for (j = 0; j < i; j++)
-					free(c->buf_mt[j]);
-
-				free(c->buf_mt);
-				c->buf_mt = NULL;
-
-				return -ENOMEM;
-			}
-		}
-
-		c->slots = max_slots;
-	}
-
-	if (c->full_mt == NULL || max_slots > c->slots) {
-		free(c->full_mt);
-
-		c->full_mt = calloc(max_slots, sizeof(unsigned int));
-		if (!c->full_mt)
-			return -ENOMEM;
-	}
-
-	if (c->filling_mode_mt == NULL || max_slots > c->slots) {
-		free(c->filling_mode_mt);
-
-		c->filling_mode_mt = calloc(max_slots, sizeof(unsigned int));
-		if (!c->filling_mode_mt)
-			return -ENOMEM;
-
-		for (i = 0; i < max_slots; i++)
-			c->filling_mode_mt[i] = 1;
-	}
 
 	for (i = 0; i < ret; i++) {
 		for (j = 0; j < max_slots; j++) {
@@ -309,6 +317,9 @@ static int evthres_fini(struct tslib_module_info *inf)
 		free(c->buf_mt[i]);
 
 	free(c->buf_mt);
+	free(c->full_mt);
+	free(c->filling_mode_mt);
+	free(c->buf);
 
 	free(inf);
 
